@@ -344,6 +344,20 @@ function CustomerRowActions({
   );
 }
 
+/** True only when a slot/day uses a meal type different from the customer's main one.
+ *  Imports store the slot type even when it equals the main type (e.g. dinner: regular),
+ *  which used to show "+ custom" on every imported customer. */
+function hasCustomSlotTypes(c: { meal_type_id?: string | null; slot_meal_types?: unknown }): boolean {
+  const main = String(c.meal_type_id || "regular");
+  const walk = (v: unknown): boolean => {
+    if (v == null || v === "") return false;
+    if (typeof v === "string") return v !== main;
+    if (typeof v === "object") return Object.values(v as Record<string, unknown>).some(walk);
+    return false;
+  };
+  return walk(c.slot_meal_types);
+}
+
 export default function Customers() {
   const router = useRouter();
   const { session } = useAuth();
@@ -375,7 +389,7 @@ export default function Customers() {
   const [inviteForm, setInviteForm] = useState({ name: "", email: "" });
   const [scheduleMode, setScheduleMode] = useState<ScheduleMode>("same");
   const [staff, setStaff] = useState<any[]>([]);
-  const [mealTypes, setMealTypes] = useState<{ id: string; name: string; price: number }[]>([
+  const [mealTypes, setMealTypes] = useState<{ id: string; name: string; price: number; is_active?: boolean }[]>([
     { id: "regular", name: "Regular", price: 12 },
     { id: "jain", name: "Jain", price: 12 },
     { id: "fasting", name: "Fasting", price: 12 },
@@ -678,6 +692,7 @@ export default function Customers() {
             id: t.id,
             name: t.name,
             price: Number(t.price) || 12,
+            is_active: t.is_active !== false,
           }))
         );
       } else if (prov?.meal_price_default != null) {
@@ -1442,7 +1457,7 @@ export default function Customers() {
                             {c.meal_type_id ? (
                               <span className="text-xs text-muted-foreground font-normal ml-1">
                                 · {mealTypes.find((t) => t.id === c.meal_type_id)?.name || c.meal_type_id}
-                                {c.slot_meal_types && Object.keys(c.slot_meal_types).length ? (
+                                {hasCustomSlotTypes(c) ? (
                                   <span className="ml-1" data-testid={`customer-slot-types-hint-${c.id}`}>+ custom</span>
                                 ) : null}
                               </span>
@@ -1536,7 +1551,7 @@ export default function Customers() {
                           {c.meal_type_id ? (
                             <div className="text-xs text-muted-foreground font-normal">
                               {mealTypes.find((t) => t.id === c.meal_type_id)?.name || c.meal_type_id}
-                              {c.slot_meal_types && Object.keys(c.slot_meal_types).length ? (
+                              {hasCustomSlotTypes(c) ? (
                                 <span className="ml-1" data-testid={`customer-slot-types-hint-${c.id}`}>+ custom</span>
                               ) : null}
                             </div>

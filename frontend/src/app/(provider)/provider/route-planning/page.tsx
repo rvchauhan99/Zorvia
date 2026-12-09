@@ -102,6 +102,7 @@ export default function RoutePlanningPage() {
       }>("/route-planning/route-geometry", {
         meal_slot: slot,
         city: selectedCity && selectedCity !== "all" ? selectedCity : undefined,
+        planning_date: planningDate,
       });
       const lines = (data?.polylines || []).map((p) => ({
         driver_id: p.driver_id ?? null,
@@ -115,7 +116,7 @@ export default function RoutePlanningPage() {
     } catch {
       setRoadPolylines([]);
     }
-  }, [slot, selectedCity]);
+  }, [slot, selectedCity, planningDate]);
 
   const exportPlanCsv = useCallback(async () => {
     if (!admin) return;

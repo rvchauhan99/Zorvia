@@ -97,6 +97,7 @@ export default function DriverRouteDetailPage() {
         const geomBody: Record<string, string> = { meal_slot: slot };
         if (city && city !== "all") geomBody.city = city;
         geomBody.driver_id = isUnassigned ? "unassigned" : driverIdParam;
+        if (planningDate) geomBody.planning_date = planningDate;
         const { data: geom } = await api.post<{
           polylines?: RoutePolyline[];
         }>("/route-planning/route-geometry", geomBody, { signal });
