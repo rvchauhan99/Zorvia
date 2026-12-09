@@ -713,7 +713,7 @@ export default function KitchenPage() {
                 {packList.map((row: any) => (
                   <li
                     key={row.delivery_id}
-                    className="flex items-start gap-3 px-3 py-2.5 hover:bg-brand-surface/40 transition-colors duration-100"
+                    className="flex flex-wrap sm:flex-nowrap items-start gap-x-3 gap-y-1.5 px-3 py-2.5 hover:bg-brand-surface/40 transition-colors duration-100"
                     data-testid={`kitchen-pack-${row.delivery_id}`}
                   >
                     <AvatarChip name={row.customer_name || "?"} />
@@ -747,8 +747,10 @@ export default function KitchenPage() {
                         />
                       ) : null}
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-sm shrink-0">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/[0.08] text-primary border border-primary/15">
+                    {/* Phones: badges drop to their own line under the name so a long
+                        mixed label (Standard×1 + Deluxe×2) can't squeeze or cover it. */}
+                    <div className="flex flex-wrap items-center gap-1.5 text-sm w-full pl-11 sm:w-auto sm:pl-0 sm:shrink-0 sm:justify-end">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/[0.08] text-primary border border-primary/15 max-w-full">
                         {fmtMealTypeLabel(row)}
                       </span>
                       <SlotBadge slot={row.meal_slot} />
