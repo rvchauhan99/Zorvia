@@ -250,14 +250,19 @@ function RowActionsMenu({
   useEffect(() => {
     if (!open) return;
     function onDoc(e: MouseEvent) {
+      // The page renders this menu twice per row (mobile list + desktop table, one hidden by CSS).
+      // Both copies share the same open state, so ignore clicks inside ANY copy of this row's menu,
+      // otherwise the hidden copy closes the menu before the visible item's onClick can fire.
+      const target = e.target as Element | null;
+      if (target && typeof target.closest === "function" && target.closest(`[data-row-menu="${row.customer_id}"]`)) return;
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     }
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
-  }, [open, onClose]);
+  }, [open, onClose, row.customer_id]);
 
   return (
-    <div className="relative inline-flex items-center gap-2" ref={ref}>
+    <div className="relative inline-flex items-center gap-2" ref={ref} data-row-menu={row.customer_id}>
       {canMutate && showMoney ? (
         <button
           type="button"
