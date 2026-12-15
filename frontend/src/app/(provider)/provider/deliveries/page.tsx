@@ -808,7 +808,7 @@ export default function Deliveries() {
                       {(d.customer_notes || "").trim() ? (
                         <ExpandableNotes
                           text={String(d.customer_notes).trim()}
-                          title="Customer notes"
+                          title="Delivery instructions"
                           testId={`del-customer-notes-${d.id}`}
                         />
                       ) : null}

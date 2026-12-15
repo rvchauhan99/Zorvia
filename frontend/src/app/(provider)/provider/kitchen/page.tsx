@@ -693,7 +693,7 @@ export default function KitchenPage() {
                       Pack list
                     </h2>
                     <p className="text-xs text-muted-foreground print:hidden">
-                      Box labels — notes from customer profile
+                      Box labels — kitchen notes from customer profile
                     </p>
                   </div>
                 </div>
@@ -739,7 +739,7 @@ export default function KitchenPage() {
                       {row.notes ? (
                         <ExpandableNotes
                           text={String(row.notes)}
-                          title="Customer notes"
+                          title="Kitchen notes"
                           quoted={false}
                           clampLines={2}
                           testId={`kitchen-pack-notes-${row.delivery_id}`}

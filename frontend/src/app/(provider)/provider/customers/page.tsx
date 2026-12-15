@@ -53,7 +53,7 @@ import CaAddressFields from "@/components/CaAddressFields";
 
 const empty = {
   name: "", email: "", phone: "", address: "", apartment: "", city: "", province: "ON", country: "CA", postal_code: "",
-  notes: "", delivery_days: [0, 1, 2, 3, 4],
+  notes: "", kitchen_notes: "", kitchen_notes_unset: false, delivery_days: [0, 1, 2, 3, 4],
   meal_slots: ["dinner"] as MealSlot[],
   slot_meal_type_lines: {} as SlotMealTypeLines,
   slot_assignments: {
@@ -818,6 +818,8 @@ export default function Customers() {
       name: c.name, email: c.email || "", phone: c.phone || "", address: c.address || "",
       apartment: c.apartment || "", city: c.city || "", province: c.province || "ON", country: c.country || "CA",
       postal_code: c.postal_code || "", notes: c.notes || "",
+      kitchen_notes: typeof c.kitchen_notes === "string" ? c.kitchen_notes : "",
+      kitchen_notes_unset: c.kitchen_notes == null,
       delivery_days: days.length ? days : (c.delivery_days || []),
       meal_slots: slots,
       slot_meal_type_lines: linesMap,
@@ -1049,6 +1051,10 @@ export default function Customers() {
         notes: form.notes,
         meal_slots: slots,
       };
+      // Old customers keep the kitchen on the delivery note until a kitchen note is typed.
+      if (!form.kitchen_notes_unset || (form.kitchen_notes || "").trim()) {
+        payload.kitchen_notes = (form.kitchen_notes || "").trim();
+      }
       if (form.email) payload.email = form.email;
       const linesPayload = serializeSlotMealTypeLines(form.slot_meal_type_lines || {});
       const derivedSchedules = slotSchedulesFromLines(form.slot_meal_type_lines || {});
@@ -1245,13 +1251,14 @@ export default function Customers() {
           c.meal_type_id ? mealTypes.find((t) => t.id === c.meal_type_id)?.name || c.meal_type_id : "",
           customerSlotSummary(c),
         ].filter(Boolean).join(" · ");
-      const header = ["Name", "Contact", "Address", "Notes", "Meal Plan", "Status"];
+      const header = ["Name", "Contact", "Address", "Kitchen notes", "Delivery instructions", "Meal Plan", "Status"];
       const lines = [header.map(cell).join(",")];
       for (const c of rows) {
         lines.push([
           c.name,
           [c.phone, c.email].filter(Boolean).join(" / "),
           [c.address, c.apartment, c.city, c.province, c.postal_code].filter(Boolean).join(", "),
+          c.kitchen_notes ?? c.notes,
           c.notes,
           planOf(c),
           statusOf(c),
@@ -1838,7 +1845,8 @@ export default function Customers() {
               )}
             </div>
           </div>
-          <label className="flex flex-col gap-1.5 sm:col-span-2"><span className="label-overline">Notes</span><textarea data-testid="cf-notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="min-h-[80px] w-full px-3 py-2.5 rounded-xl bg-white border border-brand-border focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-all" /></label>
+          <label className="flex flex-col gap-1.5 sm:col-span-2"><span className="label-overline">Kitchen notes</span><textarea data-testid="cf-kitchen-notes" value={form.kitchen_notes} onChange={(e) => setForm({ ...form, kitchen_notes: e.target.value })} placeholder="Kitchen tab, kitchen PDF and labels: allergies, diet" className="min-h-[64px] w-full px-3 py-2.5 rounded-xl bg-white border border-brand-border focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-all" /></label>
+          <label className="flex flex-col gap-1.5 sm:col-span-2"><span className="label-overline">Delivery instructions</span><textarea data-testid="cf-notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Shown to the driver" className="min-h-[64px] w-full px-3 py-2.5 rounded-xl bg-white border border-brand-border focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-all" /></label>
           <div className="flex flex-col gap-2 sm:col-span-2">
             <span className="label-overline">Meal schedule</span>
             <MealScheduleFields
