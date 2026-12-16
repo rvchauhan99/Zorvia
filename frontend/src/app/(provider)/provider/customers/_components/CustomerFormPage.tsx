@@ -63,6 +63,10 @@ interface FormState {
   country: string;
   postal_code: string;
   notes: string;
+  /** Kitchen-only note (Kitchen tab, kitchen PDF, labels). `notes` is the delivery instruction. */
+  kitchen_notes: string;
+  /** Old customer saved before the split: kitchen still shows `notes` until this is filled. */
+  kitchen_notes_unset: boolean;
   delivery_days: number[];
   meal_slots: MealSlot[];
   slot_meal_type_lines: SlotMealTypeLines;
@@ -98,6 +102,8 @@ const EMPTY: FormState = {
   country: "CA",
   postal_code: "",
   notes: "",
+  kitchen_notes: "",
+  kitchen_notes_unset: false,
   delivery_days: [0, 1, 2, 3, 4],
   meal_slots: ["dinner"] as MealSlot[],
   slot_meal_type_lines: {},
@@ -485,6 +491,8 @@ export default function CustomerFormPage({
       country: c.country || "CA",
       postal_code: c.postal_code || "",
       notes: c.notes || "",
+      kitchen_notes: typeof c.kitchen_notes === "string" ? c.kitchen_notes : "",
+      kitchen_notes_unset: c.kitchen_notes == null,
       delivery_days: days.length ? days : c.delivery_days || [],
       meal_slots: slots,
       slot_meal_type_lines: linesMap,
@@ -963,6 +971,11 @@ export default function CustomerFormPage({
         notes: form.notes,
         meal_slots: slots,
       };
+      // Old customers with no kitchen note yet: leave it unset (kitchen keeps showing the
+      // delivery note) unless the vendor typed one. New customers always save it.
+      if (!form.kitchen_notes_unset || form.kitchen_notes.trim()) {
+        payload.kitchen_notes = form.kitchen_notes.trim();
+      }
       if (form.email) payload.email = form.email;
       const linesPayload = serializeSlotMealTypeLines(form.slot_meal_type_lines || {});
       const derivedSchedules = slotSchedulesFromLines(form.slot_meal_type_lines || {});
@@ -1163,7 +1176,7 @@ export default function CustomerFormPage({
             id="contact"
             icon={<User size={18} weight="duotone" />}
             title="Personal & Contact"
-            subtitle="Name, phone, email and delivery notes"
+            subtitle="Name, phone, email, kitchen notes and delivery instructions"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <FieldLabel label="Name" required error={errors.name}>
@@ -1214,15 +1227,34 @@ export default function CustomerFormPage({
 
               <div className="sm:col-span-2">
                 <FieldLabel
-                  label="Notes"
-                  hint="Delivery instructions, allergies, special requests"
+                  label="Kitchen notes"
+                  hint={
+                    form.kitchen_notes_unset && form.notes.trim() && !form.kitchen_notes.trim()
+                      ? "Shown on the Kitchen tab, kitchen PDF and labels. Empty for now, so the kitchen still shows the delivery instructions below."
+                      : "Shown on the Kitchen tab, kitchen PDF and labels only: allergies, diet, cooking requests"
+                  }
+                >
+                  <textarea
+                    data-testid="cf-kitchen-notes"
+                    value={form.kitchen_notes}
+                    onChange={(e) => setForm({ ...form, kitchen_notes: e.target.value })}
+                    className={`min-h-[64px] w-full px-4 py-3 rounded-xl bg-white border border-brand-border focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-colors duration-150 text-sm placeholder:text-muted-foreground/60 resize-y`}
+                    placeholder="e.g. No nuts, less spicy, Jain"
+                  />
+                </FieldLabel>
+              </div>
+
+              <div className="sm:col-span-2">
+                <FieldLabel
+                  label="Delivery instructions"
+                  hint="Shown to the driver: route view, route PDF and Deliveries"
                 >
                   <textarea
                     data-testid="cf-notes"
                     value={form.notes}
                     onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                    className={`min-h-[80px] w-full px-4 py-3 rounded-xl bg-white border border-brand-border focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-colors duration-150 text-sm placeholder:text-muted-foreground/60 resize-y`}
-                    placeholder="e.g. Leave at front door, no onions…"
+                    className={`min-h-[64px] w-full px-4 py-3 rounded-xl bg-white border border-brand-border focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-colors duration-150 text-sm placeholder:text-muted-foreground/60 resize-y`}
+                    placeholder="e.g. Leave at front door, buzz 2404"
                   />
                 </FieldLabel>
               </div>
@@ -1878,9 +1910,15 @@ export default function CustomerFormPage({
                      <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Joining Date</span>
                      <span className="text-sm text-foreground font-medium">{form.joining_date || "—"}</span>
                    </div>
+                   {form.kitchen_notes && (
+                     <div className="flex flex-col gap-0.5 col-span-1 sm:col-span-2 md:col-span-4">
+                       <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Kitchen notes</span>
+                       <span className="text-sm text-foreground font-medium">{form.kitchen_notes}</span>
+                     </div>
+                   )}
                    {form.notes && (
                      <div className="flex flex-col gap-0.5 col-span-1 sm:col-span-2 md:col-span-4">
-                       <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Notes</span>
+                       <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Delivery instructions</span>
                        <span className="text-sm text-foreground font-medium">{form.notes}</span>
                      </div>
                    )}

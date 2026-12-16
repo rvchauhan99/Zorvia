@@ -139,6 +139,7 @@ export default function CustomerDetail() {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [c, setC] = useState<any>(null);
   const [notesDraft, setNotesDraft] = useState("");
+  const [kitchenNotesDraft, setKitchenNotesDraft] = useState("");
   const [savingNotes, setSavingNotes] = useState(false);
   const [period, setPeriod] = useState<PeriodKey>("30d");
   const [customStart, setCustomStart] = useState("");
@@ -202,6 +203,7 @@ export default function CustomerDetail() {
       ]);
       setC(data);
       setNotesDraft(data.notes || "");
+      setKitchenNotesDraft(typeof data.kitchen_notes === "string" ? data.kitchen_notes : "");
       setWaEnabled(enabled);
       const types = Array.isArray(provRes?.data?.meal_types)
         ? provRes.data.meal_types.map((t: any) => ({
@@ -480,7 +482,13 @@ export default function CustomerDetail() {
     if (!canMutate) return;
     setSavingNotes(true);
     try {
-      await api.patch(`/customers/${id}`, { notes: notesDraft });
+      const body: Record<string, string> = { notes: notesDraft };
+      // Old customers (kitchen note never set) keep the kitchen showing the delivery
+      // note until the vendor actually types a kitchen note.
+      if (c?.kitchen_notes != null || kitchenNotesDraft.trim()) {
+        body.kitchen_notes = kitchenNotesDraft.trim();
+      }
+      await api.patch(`/customers/${id}`, body);
       toast.success("Notes saved");
       load();
     } catch (e: any) {
@@ -1271,15 +1279,36 @@ export default function CustomerDetail() {
             <PencilSimple size={16} />
             <span className="font-display font-bold text-lg">Notes</span>
           </div>
-          <textarea
-            data-testid="customer-notes"
-            value={notesDraft}
-            onChange={(e) => setNotesDraft(e.target.value)}
-            readOnly={!canMutate}
-            disabled={!canMutate}
-            className="min-h-[140px] w-full px-4 py-3 rounded-xl bg-white border border-brand-border focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-all disabled:opacity-80"
-            placeholder="Dietary preferences, gate code, etc."
-          />
+          <label className="flex flex-col gap-1.5">
+            <span className="label-overline">Kitchen notes</span>
+            <span className="text-xs text-muted-foreground">
+              {c.kitchen_notes == null && notesDraft.trim() && !kitchenNotesDraft.trim()
+                ? "Empty for now, so the Kitchen tab still shows the delivery instructions."
+                : "Kitchen tab, kitchen PDF and labels only."}
+            </span>
+            <textarea
+              data-testid="customer-kitchen-notes"
+              value={kitchenNotesDraft}
+              onChange={(e) => setKitchenNotesDraft(e.target.value)}
+              readOnly={!canMutate}
+              disabled={!canMutate}
+              className="min-h-[90px] w-full px-4 py-3 rounded-xl bg-white border border-brand-border focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-all disabled:opacity-80"
+              placeholder="e.g. No nuts, less spicy, Jain"
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="label-overline">Delivery instructions</span>
+            <span className="text-xs text-muted-foreground">Driver route view, route PDF and Deliveries.</span>
+            <textarea
+              data-testid="customer-notes"
+              value={notesDraft}
+              onChange={(e) => setNotesDraft(e.target.value)}
+              readOnly={!canMutate}
+              disabled={!canMutate}
+              className="min-h-[90px] w-full px-4 py-3 rounded-xl bg-white border border-brand-border focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-all disabled:opacity-80"
+              placeholder="e.g. Leave at front door, buzz 2404"
+            />
+          </label>
           {canMutate ? (
             <button
               data-testid="customer-notes-save"
